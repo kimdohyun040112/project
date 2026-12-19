@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>맛집맛집 · 우리 동네 맛집 지도</title>
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#1b2a4a;--mut:#5c6b8a;--line:#d6deee;--acc:#b8731e;--accbg:#fbf1e3;--blue:#2f6db5;--map:#eaf1fb;--water:#bcd6f2;--road:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10172a;--card:#182240;--ink:#e8edf8;--mut:#9aa8c8;--line:#2b3a62;--acc:#e0a050;--accbg:#2c2416;--blue:#7fb2ee;--map:#1c2a4a;--water:#27456f;--road:#2b3a62}}
+:root[data-theme="dark"]{--bg:#10172a;--card:#182240;--ink:#e8edf8;--mut:#9aa8c8;--line:#2b3a62;--acc:#e0a050;--accbg:#2c2416;--blue:#7fb2ee;--map:#1c2a4a;--water:#27456f;--road:#2b3a62}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:4px 0 2px;font-size:26px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+input,button{font:inherit;color:var(--ink)}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-weight:700}
+.tabs button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+svg{width:100%;height:auto;display:block;border-radius:10px;background:var(--map)}
+.pin{cursor:pointer}
+.pin circle{fill:var(--mut);stroke:#fff;stroke-width:2}
+.pin.on circle{fill:var(--acc)}
+.pin text{font-size:13px;fill:var(--ink);font-weight:700;paint-order:stroke;stroke:var(--map);stroke-width:3px}
+ul{list-style:none;margin:0;padding:0}
+li.item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer;background:var(--card)}
+li.item.on{border-color:var(--acc);background:var(--accbg)}
+.nm{font-weight:700}.loc{color:var(--mut);font-size:13px}
+.menu li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.btn{padding:10px 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+.row{display:grid;gap:8px;margin-top:8px}
+.note{font-size:12px;color:var(--mut)}
+.hide{display:none}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--accbg);color:var(--acc);margin-left:6px}
+.gmb{display:inline-block;margin:8px 8px 0 0;padding:8px 12px;border-radius:10px;border:1px solid var(--blue);color:var(--blue);text-decoration:none;font-weight:700;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>🍚 맛집맛집</h1>
+<p class="sub">우리 동네 맛집을 지도에서 찾고, 메뉴까지 한 번에 · 누구나 사용 가능</p>
+
+<input id="q" type="search" placeholder="맛집 이름, 동네, 메뉴로 검색 (예: 국밥)" aria-label="검색">
+
+<div class="tabs">
+<button id="t1" class="on">🗺️ 지도</button>
+<button id="t2">📋 메뉴</button>
+</div>
+
+<section id="v1">
+<div class="card"><div id="gmap" style="width:100%;height:320px;border-radius:10px;background:var(--map);display:none"></div>
+<div id="keybox"><p class="note" style="margin-top:0">구글맵을 켜려면 API 키를 붙여 넣으세요. (Google Cloud에서 Maps JavaScript API와 Geocoding API를 사용 설정한 키)</p><div class="row"><input id="key" placeholder="구글 API 키"><input id="area" placeholder="동네 이름 (예: 가평군) — 주소 검색 정확도용"><button class="btn" id="keybtn">구글맵 켜기</button></div></div><p class="note" id="gn"></p></div>
+<div class="card">
+<svg id="map" viewBox="0 0 600 380" role="img" aria-label="동네 약도">
+<path d="M0 270 C120 230 200 330 330 290 S520 240 600 270 L600 310 C520 280 400 340 330 330 S120 280 0 310Z" fill="var(--water)"/>
+<path d="M40 0 L120 380" stroke="var(--road)" stroke-width="14" fill="none"/>
+<path d="M0 120 L600 150" stroke="var(--road)" stroke-width="14" fill="none"/>
+<path d="M430 0 L380 230" stroke="var(--road)" stroke-width="10" fill="none"/>
+<text x="470" y="355" font-size="12" fill="var(--mut)">(약도 · 실제 축척 아님)</text>
+<g id="pins"></g>
+</svg>
+<p class="note" id="mapnote">핀이나 목록을 눌러 맛집을 선택하세요.</p>
+<div id="gm1"></div>
+</div>
+<ul id="list"></ul>
+</section>
+
+<section id="v2" class="hide">
+<div class="card">
+<div class="nm" id="mname">맛집을 먼저 선택하세요</div>
+<div class="loc" id="mloc"></div>
+<div id="gm2"></div>
+<input id="mq" type="search" placeholder="메뉴 검색" style="margin-top:10px">
+<ul class="menu" id="menu"></ul>
+</div>
+</section>
+
+<details class="card">
+<summary><b>➕ 맛집 추가하기</b></summary>
+<div class="row">
+<input id="an" placeholder="이름 (필수)">
+<input id="al" placeholder="위치 설명 (예: 시장 입구 옆)">
+<input id="am" placeholder="메뉴: 이름 가격, 쉼표로 구분 (예: 국밥 9000, 수육 15000)">
+<input id="aa" placeholder="주소 (구글맵 검색용, 비우면 이름+위치로 검색)">
+<input id="as" placeholder="출처·확인 날짜 (예: 현장 방문 2026.12.06)">
+<p class="note">추가 후 지도를 한 번 눌러 핀 위치를 정해요.</p>
+<button class="btn" id="add">추가하고 위치 찍기</button>
+</div>
+</details>
+
+<p class="note">⚠️ 아래 목록은 화면 구성을 보여 주는 <b>예시 데이터</b>예요. 실제 가게는 현장 조사로 확인한 뒤 위 폼으로 바꿔 넣어 주세요.</p>
+</main>
+
+<script>
+var data=[
+{n:"예시식당 1 (국밥)",l:"시장 입구",x:130,y:90,s:"예시 데이터",m:[["국밥",9000],["순대국밥",9500],["내장국밥",10000],["수육 (소)",15000],["수육 (대)",25000],["모둠순대",12000],["순대 한 접시",8000],["공깃밥",1000]]},
+{n:"예시식당 2 (분식)",l:"학교 앞",x:300,y:200,s:"예시 데이터",m:[["떡볶이",4500],["치즈떡볶이",5500],["김밥",3500],["참치김밥",4500],["라면",4000],["튀김 모둠",3000],["순대",4000],["어묵 꼬치",1500]]},
+{n:"예시식당 3 (닭갈비)",l:"강변 쪽",x:470,y:100,s:"예시 데이터",m:[["닭갈비",13000],["치즈닭갈비",15000],["숯불닭갈비",14000],["막국수",8000],["비빔막국수",8500],["볶음밥",3000],["사리 추가",2000],["음료수",2000]]}
+];
+var sel=-1,pending=-1;
+function $(i){return document.getElementById(i)}
+function filt(){var q=$("q").value.trim().toLowerCase();return data.map(function(d,i){return{d:d,i:i}}).filter(function(o){
+return !q||(o.d.n+o.d.l+o.d.m.map(function(x){return x[0]}).join(" ")).toLowerCase().indexOf(q)>-1})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function render(){
+var f=filt(),ns="http://www.w3.org/2000/svg";
+$("pins").innerHTML=f.filter(function(o){return o.d.x!=null}).map(function(o){
+return '<g class="pin'+(o.i===sel?' on':'')+'" data-i="'+o.i+'"><circle cx="'+o.d.x+'" cy="'+o.d.y+'" r="11"/><text x="'+(o.d.x+16)+'" y="'+(o.d.y+5)+'">'+esc(o.d.n)+'</text></g>'}).join("");
+$("list").innerHTML=f.length?f.map(function(o){
+return '<li class="item'+(o.i===sel?' on':'')+'" data-i="'+o.i+'"><div class="nm">'+esc(o.d.n)+(o.d.s==="예시 데이터"?'<span class="tag">예시</span>':'')+'</div><div class="loc">📍 '+esc(o.d.l||"위치 미입력")+'</div></li>'}).join(""):'<li class="note" style="padding:12px">검색 결과가 없어요.</li>';
+menu()}
+function gm(d){var q=encodeURIComponent(d.a||(d.n+" "+(d.l||"")));return '<a class="gmb" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query='+q+'">📍 구글맵에서 보기</a><a class="gmb" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+q+'">🧭 길찾기</a>'}
+function menu(){
+var d=data[sel];
+if(!d){$("mname").textContent="맛집을 먼저 선택하세요";$("mloc").textContent="";$("menu").innerHTML="";$("gm1").innerHTML="";$("gm2").innerHTML="";return}
+$("mname").textContent=d.n;$("mloc").textContent="📍 "+(d.l||"")+(d.s?" · 출처: "+d.s:"");$("gm1").innerHTML=gm(d);$("gm2").innerHTML=gm(d);
+var q=$("mq").value.trim().toLowerCase();
+$("menu").innerHTML=d.m.filter(function(x){return !q||x[0].toLowerCase().indexOf(q)>-1}).map(function(x){
+return '<li><span>'+esc(x[0])+'</span><b>'+(x[1]?Number(x[1]).toLocaleString("ko-KR")+'원':'-')+'</b></li>'}).join("")||'<li class="note">메뉴가 없어요.</li>'}
+var gmapObj=null,markers=[],geo=null;
+function loadMaps(k){
+if(window.google&&google.maps){initMap();return}
+window.initMap=initMap;
+var sc=document.createElement("script");
+sc.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(k)+"&callback=initMap&language=ko";
+sc.onerror=function(){$("gn").textContent="지도를 불러오지 못했어요. 키를 확인하세요."};
+document.head.appendChild(sc)}
+function initMap(){
+$("gmap").style.display="block";$("keybox").style.display="none";
+gmapObj=new google.maps.Map($("gmap"),{center:{lat:37.5665,lng:126.978},zoom:12});
+geo=new google.maps.Geocoder();
+data.forEach(function(d,i){place(i)})}
+function place(i){
+var d=data[i];if(!gmapObj||d.pos===false)return;
+var q=($("area").value.trim()+" "+(d.a||(d.n+" "+(d.l||"")))).trim();
+geo.geocode({address:q},function(r,st){
+if(st!=="OK"){d.pos=false;$("gn").textContent="주소를 못 찾은 가게가 있어요 ("+d.n+"). 주소 칸에 정확한 주소를 적어 주세요.";return}
+d.ll=r[0].geometry.location;
+var m=new google.maps.Marker({map:gmapObj,position:d.ll,title:d.n});
+m.addListener("click",function(){pick(i)});markers[i]=m;fit()})}
+function fit(){var b=new google.maps.LatLngBounds(),c=0;data.forEach(function(d){if(d.ll){b.extend(d.ll);c++}});if(c){gmapObj.fitBounds(b);if(c===1)gmapObj.setZoom(16)}}
+function gmap(i){var d=data[i];if(gmapObj&&d.ll){gmapObj.panTo(d.ll);gmapObj.setZoom(16);$("gn").textContent="구글맵: "+d.n}}
+function pick(i){sel=i;gmap(i);render();$("mapnote").textContent="선택: "+data[i].n+" — 메뉴 탭에서 메뉴를 볼 수 있어요."}
+function tab(n){$("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle("hide",n!==2);$("t1").classList.toggle("on",n===1);$("t2").classList.toggle("on",n===2)}
+document.addEventListener("click",function(e){
+var el=e.target.closest("[data-i]");if(el){pick(+el.getAttribute("data-i"));return}
+});
+$("keybtn").onclick=function(){var k=$("key").value.trim();if(!k)return;try{localStorage.setItem("gk",k)}catch(e){}loadMaps(k)};
+$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+$("q").oninput=render;$("mq").oninput=menu;
+$("add").onclick=function(){
+var n=$("an").value.trim();if(!n){$("an").focus();return}
+var m=$("am").value.split(",").map(function(s){var p=s.trim().split(/\s+/);var pr=parseInt(p[p.length-1].replace(/[^0-9]/g,""),10);
+return isNaN(pr)||p.length<2?[s.trim(),0]:[p.slice(0,-1).join(" "),pr]}).filter(function(x){return x[0]});
+data.push({n:n,l:$("al").value.trim(),x:null,y:null,a:$("aa").value.trim(),s:$("as").value.trim(),m:m});
+pending=data.length-1;sel=pending;place(pending);render();tab(1);
+$("mapnote").textContent="👆 지도를 눌러 '"+n+"'의 위치를 정하세요.";
+["an","al","am","aa","as"].forEach(function(k){$(k).value=""})};
+$("map").addEventListener("click",function(e){
+if(pending<0||e.target.closest(".pin"))return;
+var r=$("map").getBoundingClientRect();
+data[pending].x=Math.round((e.clientX-r.left)/r.width*600);data[pending].y=Math.round((e.clientY-r.top)/r.height*380);
+pending=-1;render();$("mapnote").textContent="위치를 저장했어요!"});
+render();try{var sk=localStorage.getItem("gk");if(sk){$("key").value=sk;loadMaps(sk)}}catch(e){}
+</script>
+</body>
+</html>
